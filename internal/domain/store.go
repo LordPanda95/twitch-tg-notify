@@ -81,7 +81,9 @@ type DonattyStore interface {
 	// DonattySlotFree reports whether the profile may be connected. A zero
 	// limit means no limit.
 	DonattySlotFree(ctx context.Context, profileID int64, limit int) (bool, error)
-	// SaveDonattyConnection creates or replaces a connection, ErrDonattyLimit if full.
+	// SaveDonattyConnection creates or replaces a connection and drops a lost
+	// connection of the same account in another profile. ErrDonattyAccountUsed is
+	// checked first, so ErrDonattyLimit means the account is not used elsewhere.
 	SaveDonattyConnection(ctx context.Context, conn DonattyConnection, limit int) error
 	DeleteDonattyConnection(ctx context.Context, profileID int64) error
 	// BeginDonattyRefresh atomically moves active to refreshing. Errors:
@@ -93,6 +95,10 @@ type DonattyStore interface {
 	CancelDonattyRefresh(ctx context.Context, profileID int64) error
 	// RequireDonattyReconnect reports whether the status changed.
 	RequireDonattyReconnect(ctx context.Context, profileID int64) (changed bool, err error)
+	// UnreportedDonattyLosses returns profiles whose owners do not know yet that
+	// access was lost.
+	UnreportedDonattyLosses(ctx context.Context) ([]int64, error)
+	MarkDonattyLossReported(ctx context.Context, profileID int64) error
 	// InterruptedDonattyRefreshes returns profiles left in refreshing by a crash.
 	InterruptedDonattyRefreshes(ctx context.Context) ([]int64, error)
 	// StaleDonattyConnections returns active connections refreshed before the given time.

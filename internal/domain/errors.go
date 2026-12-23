@@ -27,6 +27,8 @@ var (
 	ErrNoGoal = errors.New("no active goal")
 	// ErrDonattyLimit means no more streamers can be connected.
 	ErrDonattyLimit = errors.New("donatty connection limit reached")
+	// ErrDonattyAccountUsed means the account works in another profile.
+	ErrDonattyAccountUsed = errors.New("donatty account is used by another profile")
 	// ErrReconnectRequired means access to Donatty is lost until a new login.
 	ErrReconnectRequired = errors.New("donatty reconnect required")
 	// ErrRefreshInProgress means another token exchange holds the connection.

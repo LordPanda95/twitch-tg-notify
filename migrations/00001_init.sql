@@ -53,8 +53,11 @@ CREATE TABLE donatty_connections (
     refresh_token_enc BLOB NOT NULL,
     access_expires_at DATETIME NOT NULL,
     refreshed_at DATETIME NOT NULL,
-    status TEXT NOT NULL CHECK (status IN ('active', 'refreshing', 'reconnect_required'))
+    status TEXT NOT NULL CHECK (status IN ('active', 'refreshing', 'reconnect_required')),
+    loss_notified BOOLEAN NOT NULL DEFAULT 0
 );
+-- An account works in one profile only: revoking access affects the whole account.
+CREATE UNIQUE INDEX donatty_connections_streamer ON donatty_connections (streamer_id) WHERE status <> 'reconnect_required';
 
 CREATE TABLE oauth_states (
     link_hash TEXT PRIMARY KEY,

@@ -67,6 +67,19 @@ func (s *Store) DonattySlotFree(ctx context.Context, profileID int64, limit int)
 // SaveDonattyConnection implements domain.DonattyStore.
 func (s *Store) SaveDonattyConnection(ctx context.Context, c domain.DonattyConnection, limit int) error {
 	err := s.tx(ctx, func(tx *sql.Tx) error {
+		if _, err := execRows(ctx, tx, "DELETE FROM donatty_connections WHERE streamer_id = ? AND profile_id <> ? AND status = ?",
+			c.Account.StreamerID, c.ProfileID, domain.DonattyReconnectRequired); err != nil {
+			return err
+		}
+		var used int
+		err := tx.QueryRowContext(ctx, "SELECT count(*) FROM donatty_connections WHERE streamer_id = ? AND profile_id <> ?",
+			c.Account.StreamerID, c.ProfileID).Scan(&used)
+		if err != nil {
+			return fmt.Errorf("find donatty account: %w", err)
+		}
+		if used > 0 {
+			return domain.ErrDonattyAccountUsed
+		}
 		free, err := donattySlotFree(ctx, tx, c.ProfileID, limit)
 		if err != nil {
 			return err
@@ -79,7 +92,7 @@ func (s *Store) SaveDonattyConnection(ctx context.Context, c domain.DonattyConne
 			ON CONFLICT (profile_id) DO UPDATE SET streamer_id = excluded.streamer_id, display_name = excluded.display_name,
 			donate_page_url = excluded.donate_page_url, access_token_enc = excluded.access_token_enc,
 			refresh_token_enc = excluded.refresh_token_enc, access_expires_at = excluded.access_expires_at,
-			refreshed_at = excluded.refreshed_at, status = excluded.status`,
+			refreshed_at = excluded.refreshed_at, status = excluded.status, loss_notified = 0`,
 			c.ProfileID, c.Account.StreamerID, c.Account.DisplayName, c.Account.DonatePageURL,
 			s.box.seal(c.Tokens.Access, label(colAccess, c.ProfileID)), s.box.seal(c.Tokens.Refresh, label(colRefresh, c.ProfileID)),
 			ts(c.Tokens.AccessExpiresAt), ts(c.Tokens.RefreshedAt), domain.DonattyActive)
@@ -145,12 +158,28 @@ func (s *Store) CancelDonattyRefresh(ctx context.Context, profileID int64) error
 
 // RequireDonattyReconnect implements domain.DonattyStore.
 func (s *Store) RequireDonattyReconnect(ctx context.Context, profileID int64) (bool, error) {
-	n, err := execRows(ctx, s.write, "UPDATE donatty_connections SET status = ? WHERE profile_id = ? AND status <> ?",
+	n, err := execRows(ctx, s.write, "UPDATE donatty_connections SET status = ?, loss_notified = 0 WHERE profile_id = ? AND status <> ?",
 		domain.DonattyReconnectRequired, profileID, domain.DonattyReconnectRequired)
 	if err != nil {
 		return false, fmt.Errorf("require donatty reconnect: %w", err)
 	}
 	return n > 0, nil
+}
+
+// UnreportedDonattyLosses implements domain.DonattyStore.
+func (s *Store) UnreportedDonattyLosses(ctx context.Context) ([]int64, error) {
+	return s.ids(ctx, "SELECT profile_id FROM donatty_connections WHERE status = ? AND loss_notified = 0 ORDER BY profile_id",
+		domain.DonattyReconnectRequired)
+}
+
+// MarkDonattyLossReported implements domain.DonattyStore.
+func (s *Store) MarkDonattyLossReported(ctx context.Context, profileID int64) error {
+	err := execOne(ctx, s.write, "UPDATE donatty_connections SET loss_notified = 1 WHERE profile_id = ? AND status = ?",
+		profileID, domain.DonattyReconnectRequired)
+	if err != nil {
+		return fmt.Errorf("mark donatty loss reported: %w", err)
+	}
+	return nil
 }
 
 // InterruptedDonattyRefreshes implements domain.DonattyStore.

@@ -145,8 +145,10 @@ type LoginFailure string
 
 // Login failure reasons.
 const (
-	LoginDenied      LoginFailure = "denied"
-	LoginLimit       LoginFailure = "limit"
+	LoginDenied LoginFailure = "denied"
+	LoginLimit  LoginFailure = "limit"
+	// LoginAccountUsed means the Donatty account works in another profile.
+	LoginAccountUsed LoginFailure = "account_used"
 	LoginUnavailable LoginFailure = "unavailable"
 	LoginInvalid     LoginFailure = "invalid"
 )

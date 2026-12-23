@@ -284,7 +284,7 @@ func TestLogins(t *testing.T) {
 func donattyConn(profileID int64, now time.Time) domain.DonattyConnection {
 	return domain.DonattyConnection{
 		ProfileID: profileID, Status: domain.DonattyActive,
-		Account: domain.DonattyAccount{StreamerID: "str", DisplayName: injection, DonatePageURL: "https://example.com/donate"},
+		Account: domain.DonattyAccount{StreamerID: fmt.Sprint("str-", profileID), DisplayName: injection, DonatePageURL: "https://example.com/donate"},
 		Tokens:  domain.DonattyTokens{Access: "access-value", Refresh: "refresh-value", AccessExpiresAt: now.Add(time.Hour), RefreshedAt: now},
 	}
 }

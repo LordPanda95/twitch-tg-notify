@@ -26,7 +26,8 @@ type DonattyAuth interface {
 	// AuthorizeURL takes the PKCE verifier and sends only its challenge.
 	AuthorizeURL(state, codeVerifier string) string
 	// Connect exchanges a code and stores the connection. It returns
-	// ErrDonattyLimit if no more streamers can be connected.
+	// ErrDonattyLimit if no more streamers can be connected and
+	// ErrDonattyAccountUsed if the account works in another profile.
 	Connect(ctx context.Context, profileID int64, code, codeVerifier string) (DonattyAccount, error)
 	// Disconnect revokes access and deletes the connection. The connection is
 	// deleted even if the revocation failed, the error is returned then.
@@ -51,6 +52,8 @@ type LoginEvents interface {
 
 // ProfileNotifier writes to the people who manage a profile.
 type ProfileNotifier interface {
+	// Notify returns an error if nobody got the message and it may be repeated.
+	// People who blocked the bot are not an error.
 	Notify(ctx context.Context, profileID int64, notice Notice) error
 }
 
