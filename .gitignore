@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Databases, backups and logs
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+/data/
+/backups/
+*.log
+
+# Build output
+/bin/
+/dist/
+/bot
+*.test
+*.out
+coverage.*
+
+# Editors and local tools
+.idea/
+.vscode/
+.DS_Store
+.claude/settings.local.json
