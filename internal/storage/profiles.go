@@ -130,10 +130,23 @@ func (s *Store) UserProfiles(ctx context.Context, telegramID int64) (_ []domain.
 
 // DeleteProfile implements domain.ProfileStore, related rows are deleted by cascade.
 func (s *Store) DeleteProfile(ctx context.Context, profileID int64) error {
-	if err := execOne(ctx, s.write, "DELETE FROM profiles WHERE id = ?", profileID); err != nil {
+	err := s.tx(ctx, func(tx *sql.Tx) error {
+		if err := execOne(ctx, tx, "DELETE FROM profiles WHERE id = ?", profileID); err != nil {
+			return err
+		}
+		return deleteOrphans(ctx, tx)
+	})
+	if err != nil {
 		return fmt.Errorf("delete profile: %w", err)
 	}
 	return nil
+}
+
+// deleteOrphans erases names and IDs of people without profiles.
+func deleteOrphans(ctx context.Context, tx *sql.Tx) error {
+	_, err := execRows(ctx, tx, `DELETE FROM users WHERE NOT EXISTS
+		(SELECT 1 FROM profile_admins a WHERE a.telegram_id = users.telegram_id)`)
+	return err
 }
 
 // update runs a settings statement whose last two arguments are updated_at and id.
@@ -232,8 +245,15 @@ func (s *Store) ExpiredDrafts(ctx context.Context, untouchedSince, warnedBefore 
 
 // DeleteExpiredDraft implements domain.ProfileStore.
 func (s *Store) DeleteExpiredDraft(ctx context.Context, profileID int64, untouchedSince, warnedBefore time.Time) (bool, error) {
-	n, err := execRows(ctx, s.write, `DELETE FROM profiles WHERE id = ? AND twitch_user_id IS NULL AND updated_at <= ?
-		AND draft_warned_at <= ?`, profileID, ts(untouchedSince), ts(warnedBefore))
+	var n int64
+	err := s.tx(ctx, func(tx *sql.Tx) (err error) {
+		n, err = execRows(ctx, tx, `DELETE FROM profiles WHERE id = ? AND twitch_user_id IS NULL AND updated_at <= ?
+			AND draft_warned_at <= ?`, profileID, ts(untouchedSince), ts(warnedBefore))
+		if err != nil || n == 0 {
+			return err
+		}
+		return deleteOrphans(ctx, tx)
+	})
 	if err != nil {
 		return false, fmt.Errorf("delete expired draft: %w", err)
 	}

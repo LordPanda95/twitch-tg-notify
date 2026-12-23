@@ -85,6 +85,32 @@ type HealthReporter interface {
 	Report(service Service, err error)
 }
 
+// Press is a button press or a text in a private chat. All fields except
+// UserID and ChatID, which come from Telegram, are untrusted.
+type Press struct {
+	UserID int64
+	ChatID int64
+	// MessageID is the menu message, zero if a new one must be sent.
+	MessageID  int64
+	CallbackID string
+	Data       string
+}
+
+// OperatorPrefix starts the callback data of the operator panel.
+const OperatorPrefix = "o:"
+
+// OperatorPanel is the operator's part of the menu. It checks the user itself.
+type OperatorPanel interface {
+	// IsOperator reports whether the panel exists for the user (3.10).
+	IsOperator(userID int64) bool
+	// Press handles callback data that starts with OperatorPrefix.
+	Press(ctx context.Context, press Press) error
+	// Text returns false if the panel is not waiting for a text.
+	Text(ctx context.Context, press Press, text string) (handled bool, err error)
+	// Reset cancels an unfinished input.
+	Reset(userID int64)
+}
+
 // NewProfileListener is told about registrations.
 type NewProfileListener interface {
 	ProfileCreated(ctx context.Context, profileID int64)

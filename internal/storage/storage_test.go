@@ -489,6 +489,11 @@ func TestDeleteProfileErasesEverything(t *testing.T) {
 			}
 		}
 	}
+	_, err := e.User(ctx, 1)
+	wantErr(t, err, domain.ErrNotFound)
+	if _, err := e.User(ctx, 2); err != nil {
+		t.Errorf("a user with a profile was erased: %v", err)
+	}
 	wantErr(t, e.DeleteProfile(ctx, p.ID), domain.ErrNotFound)
 }
 
