@@ -52,8 +52,15 @@ type page struct {
 	Profile  string
 	Account  string
 	Text     []string
+	Sections []section
 	Continue bool
 	BotURL   string
+}
+
+// section is a titled part of a long page.
+type section struct {
+	Title string
+	Text  []string
 }
 
 func serviceName(p domain.Provider) string {

@@ -18,6 +18,7 @@ h1 { margin: 0 0 16px; font-size: 22px; line-height: 1.3; }
 dl { margin: 0 0 16px; }
 dt { color: var(--muted); font-size: 14px; }
 dd { margin: 0 0 8px; font-weight: 600; }
+h2 { margin: 24px 0 8px; font-size: 18px; line-height: 1.3; }
 p { margin: 0 0 12px; }
 .button { display: block; width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 12px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; text-align: center; text-decoration: none; cursor: pointer; }
 </style>
@@ -34,6 +35,12 @@ p { margin: 0 0 12px; }
 {{- end}}
 {{- range .Text}}
 <p>{{.}}</p>
+{{- end}}
+{{- range .Sections}}
+<h2>{{.Title}}</h2>
+{{- range .Text}}
+<p>{{.}}</p>
+{{- end}}
 {{- end}}
 {{- if .Continue}}
 <form method="post"><button class="button" type="submit">Продолжить</button></form>

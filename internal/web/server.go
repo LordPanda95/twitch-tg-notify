@@ -117,6 +117,7 @@ func New(opts Options) *Server {
 	mux.Handle("POST /connect/{code}", s.limit(connects, s.startLogin))
 	mux.Handle("GET /oauth/twitch/callback", s.limit(callbacks, s.callback(domain.ProviderTwitch)))
 	mux.Handle("GET /oauth/donatty/callback", s.limit(callbacks, s.callback(domain.ProviderDonatty)))
+	mux.Handle("GET /privacy", s.limit(connects, s.privacy))
 	mux.HandleFunc("GET /healthz", s.healthz)
 	s.handler = s.wrap(mux)
 	return s

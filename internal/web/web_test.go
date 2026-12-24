@@ -639,6 +639,8 @@ func TestHeadersAndRoutes(t *testing.T) {
 		{"GET", "/oauth/twitch/callback", 400, "'none'"},
 		{"GET", "/healthz", 200, "'none'"},
 		{"HEAD", "/healthz", 200, "'none'"},
+		{"GET", "/privacy", 200, "'none'"},
+		{"POST", "/privacy", 405, "'none'"},
 		{"GET", "/", 404, "'none'"},
 		{"GET", "/connect/", 404, "'none'"},
 		{"GET", "/connect/a/b", 404, "'none'"},
@@ -729,6 +731,12 @@ func TestHealth(t *testing.T) {
 	if res := f.do(c, "GET", "/healthz"); res.StatusCode != http.StatusServiceUnavailable || res.text != "unavailable" {
 		t.Errorf("unhealthy: %d %q", res.StatusCode, res.text)
 	}
+}
+
+func TestPrivacy(t *testing.T) {
+	f := newFixture(t)
+	f.want(f.do(f.browser(), "GET", "/privacy"), http.StatusOK, "Политика конфиденциальности", "<h2>Что хранит бот</h2>",
+		"Донаты, имена донатеров и их сообщения бот не запрашивает", `href="https://t.me/example_bot"`)
 }
 
 func TestBotUsername(t *testing.T) {
