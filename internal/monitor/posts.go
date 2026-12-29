@@ -21,6 +21,13 @@ const (
 	maxGoalFailures = 3
 
 	placeholderKey = "placeholder"
+	// previewCache is how long Twitch returns the same screenshot (FR-34), and
+	// previewWait is how long a new one is awaited after that: servers of Twitch
+	// do not get it at the same time.
+	previewCache = 5 * time.Minute
+	previewWait  = 5 * time.Minute
+	// keepGoal instead of a timeout means that the progress is not requested.
+	keepGoal = time.Duration(0)
 )
 
 // publish sends a post of the current stream if it is allowed.
@@ -62,6 +69,7 @@ func (j *job) publish(ctx context.Context) error {
 	j.st.PostChannelID, j.st.PostMessageID = ref.ChannelID, ref.MessageID
 	j.st.ImageHash, j.st.LastPostUpdateAt = key, j.opts.Now()
 	j.mem.fingerprint, j.mem.lastError = fingerprint(post), ""
+	j.mem.imageAt, j.mem.imageRetry = j.opts.Now(), time.Time{}
 	err = j.save(ctx)
 	j.log.InfoContext(ctx, "post published", logging.Event("post_published"), logging.Profile(j.p.ID), logging.Since(time.Since(started)))
 	if j.st.SendAttempts > 0 {
@@ -83,7 +91,10 @@ func (j *job) sendLost(ctx context.Context) error {
 
 // update brings the post up to date with one request (FR-34).
 func (j *job) update(ctx context.Context, goalWait time.Duration) error {
-	j.loadGoal(ctx, goalWait)
+	j.mem.imageRetry = time.Time{}
+	if goalWait != keepGoal {
+		j.loadGoal(ctx, goalWait)
+	}
 	post, err := j.render()
 	if err != nil {
 		j.st.LastPostUpdateAt = j.opts.Now()
@@ -91,6 +102,17 @@ func (j *job) update(ctx context.Context, goalWait time.Duration) error {
 		return j.save(ctx)
 	}
 	image, key := j.image(ctx)
+	// An update often comes a moment before the cache of Twitch expires. Without
+	// more requests the screenshot would change at every second update only.
+	now, expires := j.opts.Now(), j.mem.imageAt.Add(previewCache)
+	switch {
+	case key != j.st.ImageHash:
+		j.mem.imageAt = now
+	case now.Before(expires):
+		j.mem.imageRetry = expires
+	case now.Before(expires.Add(previewWait)):
+		j.mem.imageRetry = now
+	}
 	text := fingerprint(post)
 	ref := domain.PostRef{ChannelID: j.st.PostChannelID, MessageID: j.st.PostMessageID}
 	started := time.Now()
@@ -237,8 +259,8 @@ func (j *job) render() (domain.Post, error) {
 // image chooses the picture (FR-29) and its key, which tells whether the
 // picture of the post has changed.
 func (j *job) image(ctx context.Context) (domain.Image, string) {
-	if id := j.p.CustomImageFileID; id != "" {
-		return domain.Image{FileID: id}, hash("file", []byte(id))
+	if isPreview(j.st.ImageHash) && j.opts.Now().Before(j.mem.imageAt.Add(previewCache)) {
+		return domain.Image{}, j.st.ImageHash // Twitch would return the same one
 	}
 	data, err := j.opts.Streams.Preview(ctx, j.mem.stream.ThumbnailURL)
 	if err == nil {
@@ -248,7 +270,10 @@ func (j *job) image(ctx context.Context) (domain.Image, string) {
 		j.log.WarnContext(ctx, "preview is unavailable", logging.Event("preview_failed"), logging.Profile(j.p.ID), logging.Err(err))
 	}
 	if isPreview(j.st.ImageHash) {
-		return domain.Image{}, j.st.ImageHash // an older screenshot is better than the placeholder
+		return domain.Image{}, j.st.ImageHash // an older screenshot is better than a still picture
+	}
+	if id := j.p.CustomImageFileID; id != "" {
+		return domain.Image{FileID: id}, hash("file", []byte(id))
 	}
 	return domain.Image{}, placeholderKey
 }

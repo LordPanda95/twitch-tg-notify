@@ -36,8 +36,10 @@ type world struct {
 	twitch  error
 	asked   [][]string
 	preview []byte
-	goal    string
-	goalErr error
+	// onPreview runs before the picture is returned.
+	onPreview func()
+	goal      string
+	goalErr   error
 	// Errors of the next calls, one by one.
 	sendErrs, editErrs, removeErrs, notifyErrs []error
 	onSend                                     func()
@@ -155,6 +157,9 @@ func (w *world) Streams(_ context.Context, ids []string) (map[string]domain.Stre
 func (w *world) Preview(context.Context, string) ([]byte, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	if w.onPreview != nil {
+		w.onPreview()
+	}
 	if w.preview == nil {
 		return nil, domain.ErrPreviewNotReady
 	}
@@ -532,6 +537,7 @@ func TestGoalProgress(t *testing.T) {
 	}
 }
 
+// FR-29: a screenshot, then the picture of the administrator, then the placeholder.
 func TestImages(t *testing.T) {
 	w := newWorld(t)
 	id := w.profile("10", channel)
@@ -542,24 +548,65 @@ func TestImages(t *testing.T) {
 	if i := last(); i.FileID != "" || i.JPEG != nil {
 		t.Errorf("want the placeholder, got %+v", i)
 	}
-	w.preview = []byte("one")
-	w.tick(5)
-	if string(last().JPEG) != "one" {
-		t.Error("want the screenshot")
-	}
-	w.want("screenshot is ready", "send media")
-	w.preview = nil
-	w.tick(5)
-	w.want("the old screenshot stays", "")
 	w.must(w.store.SetCustomImage(t.Context(), id, "file"))
 	w.must(w.Refresh(t.Context(), id))
-	w.want("own picture", "media")
+	w.want("own picture instead of the placeholder", "send media")
 	if last().FileID != "file" {
 		t.Error("want own picture")
 	}
+	w.preview = []byte("one")
+	w.tick(5)
+	w.want("screenshot is ready", "media")
+	if i := last(); string(i.JPEG) != "one" || i.FileID != "" {
+		t.Error("want the screenshot")
+	}
+	w.preview = nil
+	w.tick(5)
+	w.want("the old screenshot stays", "")
 	w.must(w.store.SetCustomImage(t.Context(), id, ""))
 	w.must(w.Refresh(t.Context(), id))
-	w.want("back", "media")
+	w.want("own picture is not used", "")
+}
+
+// Twitch caches a screenshot for five minutes, and some of its servers for
+// longer. The bot itself fills the cache.
+func TestScreenshotFromCache(t *testing.T) {
+	for cache, want := range map[time.Duration]int{5 * time.Minute: 10, 6 * time.Minute: 8, 8 * time.Minute: 6} {
+		w := newWorld(t)
+		w.profile("10", channel)
+		var filled time.Time
+		requests := 0
+		w.onPreview = func() {
+			requests++
+			if w.now.Sub(filled) > cache {
+				filled = w.now
+				w.preview = []byte(w.now.String())
+			}
+		}
+		w.goLive("10")
+		w.tick(1)
+		w.log = nil
+		w.tick(60)
+		if n := len(w.log); n < want || n > 12 {
+			t.Errorf("%v: %d updates in an hour, want %d", cache, n, want)
+		}
+		if requests > 30 {
+			t.Errorf("%v: %d requests in an hour", cache, requests)
+		}
+	}
+}
+
+func TestOwnPictureAtStart(t *testing.T) {
+	for name, preview := range map[string][]byte{"no screenshot": nil, "screenshot": []byte("one")} {
+		w := newWorld(t)
+		w.must(w.store.SetCustomImage(t.Context(), w.profile("10", channel), "file"))
+		w.preview = preview
+		w.goLive("10")
+		w.tick(1)
+		if i := w.images[0]; string(i.JPEG) != string(preview) || (i.FileID == "file") != (preview == nil) {
+			t.Errorf("%s: %+v", name, i)
+		}
+	}
 }
 
 func TestRights(t *testing.T) {

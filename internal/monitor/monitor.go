@@ -85,6 +85,9 @@ type memory struct {
 	notices       []domain.Notice
 	lastError     string
 	rightsChecked time.Time
+	// imageAt is when the current picture was received. If the next update gets
+	// the same one from the cache, imageRetry is when to ask again.
+	imageAt, imageRetry time.Time
 }
 
 // New creates a monitor.
@@ -377,6 +380,8 @@ func (j *job) live(ctx context.Context, s domain.Stream) error {
 		return j.publish(ctx)
 	case j.updateDue():
 		return j.update(ctx, goalTimeout)
+	case !j.mem.imageRetry.IsZero() && j.opts.Now().After(j.mem.imageRetry):
+		return j.update(ctx, keepGoal)
 	}
 	return nil
 }

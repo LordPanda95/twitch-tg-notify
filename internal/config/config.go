@@ -89,7 +89,7 @@ func Load(getenv func(string) string) (Config, error) {
 		MaxProfilesPerUser:   l.integer("MAX_PROFILES_PER_USER", 5, 1, 100),
 		PollInterval:         l.seconds("POLL_INTERVAL_SECONDS", 60, 10, 3600),
 		PostUpdateInterval:   l.seconds("POST_UPDATE_INTERVAL_SECONDS", 300, 30, 86400),
-		OfflineConfirmations: l.integer("OFFLINE_CONFIRMATIONS", 5, 1, 1000),
+		OfflineConfirmations: l.integer("OFFLINE_CONFIRMATIONS", 12, 1, 1000),
 		DatabasePath:         l.str("DATABASE_PATH", "/data/bot.db"),
 		BackupDir:            l.str("BACKUP_DIR", "/data/backups"),
 		LogFormat:            l.str("LOG_FORMAT", "json"),

@@ -29,7 +29,7 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.PollInterval != time.Minute || c.PostUpdateInterval != 5*time.Minute || c.OfflineConfirmations != 5 {
+	if c.PollInterval != time.Minute || c.PostUpdateInterval != 5*time.Minute || c.OfflineConfirmations != 12 {
 		t.Errorf("wrong intervals: %+v", c)
 	}
 	if c.MaxProfiles != 100 || c.MaxProfilesPerUser != 5 || c.DonattyMaxConns != 10 {

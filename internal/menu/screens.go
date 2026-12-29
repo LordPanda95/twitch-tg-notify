@@ -194,12 +194,12 @@ func settings(t target) screen {
 			{b("🎮 Twitch", "tw"), b("📢 Telegram-канал", "ch")},
 			{b("💰 Donatty", "don"), b("🔗 Ссылка на донат", "link")},
 			{b(goal, "goal"), b("✏️ Текст поста", "text")},
-			{b("🖼 Картинка", "img"), b("👥 Администраторы", "adm")},
+			{b("🖼 Запасная картинка", "img"), b("👥 Администраторы", "adm")},
 			{b("🗑 Удалить профиль", "del")},
 		}
 	} else {
 		s.html += "\n\nКаналы, донат и администраторов меняет владелец."
-		s.kb = domain.Keyboard{{b(goal, "goal"), b("✏️ Текст поста", "text")}, {b("🖼 Картинка", "img")}}
+		s.kb = domain.Keyboard{{b(goal, "goal"), b("✏️ Текст поста", "text")}, {b("🖼 Запасная картинка", "img")}}
 	}
 	s.kb = append(s.kb, back("home", id))
 	return s
@@ -234,7 +234,7 @@ func (m *Menu) entry(ctx context.Context, v *visit, t target) (screen, error) {
 		kb = domain.Keyboard{{{Text: "👁 Показать пример", Data: data("pv", id)}}}
 	case domain.StepEnable:
 		step, section = 5, helpTrouble
-		text = "<b>Включение</b>\n\nВсё готово. Включите бота, и он опубликует пост, когда начнётся стрим. Текст и картинку можно поменять в настройках."
+		text = "<b>Включение</b>\n\nВсё готово. Включите бота, и он опубликует пост, когда начнётся стрим. Текст поста и запасную картинку можно поменять в настройках."
 		kb = domain.Keyboard{{{Text: "▶️ Включить", Data: data("on", id)}}, {{Text: "👁 Показать пример ещё раз", Data: data("pv", id)}}}
 	default:
 		return m.home(ctx, v, t, 0)
@@ -378,10 +378,10 @@ func (m *Menu) templateScreen(_ context.Context, v *visit, t target, _ int64) (s
 
 func (m *Menu) imageScreen(_ context.Context, v *visit, t target, _ int64) (screen, error) {
 	v.input = input{kind: inputImage, profileID: t.p.ID}
-	s := screen{html: "🖼 <b>Картинка</b>\n\nСейчас в посте скриншот стрима. Чтобы поставить свою картинку, отправьте её как фото."}
+	s := screen{html: "🖼 <b>Запасная картинка</b>\n\nОбычно в посте скриншот стрима. Если получить его не удалось, например в первые минуты стрима, бот ставит запасную картинку.\n\nСейчас это стандартная заставка. Чтобы поставить свою, отправьте её как фото."}
 	if t.p.CustomImageFileID != "" {
-		s.html = "🖼 <b>Картинка</b>\n\nСейчас в посте ваша картинка. Чтобы заменить её, отправьте другую как фото."
-		s.kb = append(s.kb, []domain.Button{{Text: "↩️ Вернуть скриншот стрима", Data: data("imgdef", t.p.ID)}})
+		s.html = "🖼 <b>Запасная картинка</b>\n\nОбычно в посте скриншот стрима. Если получить его не удалось, например в первые минуты стрима, бот ставит запасную картинку.\n\nСейчас это ваша картинка. Чтобы заменить её, отправьте другую как фото."
+		s.kb = append(s.kb, []domain.Button{{Text: "🗑 Убрать свою картинку", Data: data("imgdef", t.p.ID)}})
 	}
 	s.kb = append(s.kb, []domain.Button{{Text: buttonWhere, Data: data("help", t.p.ID, helpPost)}}, parent(t.p))
 	return s, nil
@@ -427,7 +427,7 @@ func (m *Menu) invite(ctx context.Context, _ *visit, t target, _ int64) (screen,
 	link := "https://t.me/" + name + "?start=" + invitePrefix + code
 	return screen{
 		html: "➕ <b>Приглашение</b>\n\nОтправьте эту ссылку помощнику. Она сработает один раз в течение 24 часов:\n<code>" + link +
-			"</code>\n\nПомощник сможет менять текст, картинку и прогресс цели, включать и выключать бота.",
+			"</code>\n\nПомощник сможет менять текст, запасную картинку и прогресс цели, включать и выключать бота.",
 		kb: domain.Keyboard{back("adm", t.p.ID)},
 	}, nil
 }
@@ -497,10 +497,7 @@ func (m *Menu) preview(ctx context.Context, v *visit, t target, _ int64) (screen
 	if err := m.advance(ctx, t.p, domain.StepPreview, domain.StepEnable); err != nil {
 		return screen{}, err
 	}
-	v.note = "👆 Так будет выглядеть пост."
-	if t.p.CustomImageFileID == "" {
-		v.note += " Во время стрима вместо заставки появится скриншот."
-	}
+	v.note = "👆 Так будет выглядеть пост. Во время стрима вместо этой картинки будет скриншот, если его удастся получить."
 	v.menuID, v.messageID = v.messageID, 0 // the menu moves below the example
 	m.log.InfoContext(ctx, "preview sent", logging.Event("preview_sent"), logging.Profile(t.p.ID))
 	return m.reload(ctx, v, t, (*Menu).home)

@@ -285,7 +285,7 @@ func (m *Menu) resetImage(ctx context.Context, v *visit, t target, _ int64) (scr
 	if err := m.opts.Profiles.SetCustomImage(ctx, t.p.ID, ""); err != nil {
 		return screen{}, err
 	}
-	v.note = m.refresh(ctx, t.p.ID, "✅ В посте снова будет скриншот стрима.")
+	v.note = m.refresh(ctx, t.p.ID, "✅ Картинка убрана. Если скриншота стрима не будет, бот поставит стандартную заставку.")
 	return m.reload(ctx, v, t, (*Menu).settingsScreen)
 }
 
@@ -358,7 +358,7 @@ func (m *Menu) saveImage(ctx context.Context, v *visit, t target, photo []models
 	if err := m.opts.Profiles.SetCustomImage(ctx, t.p.ID, best.FileID); err != nil {
 		return screen{}, err
 	}
-	v.note = m.refresh(ctx, t.p.ID, "✅ Картинка сохранена.")
+	v.note = m.refresh(ctx, t.p.ID, "✅ Запасная картинка сохранена. Она появится в посте, если не удастся получить скриншот стрима.")
 	return m.reload(ctx, v, t, (*Menu).settingsScreen)
 }
 

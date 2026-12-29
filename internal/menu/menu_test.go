@@ -513,7 +513,7 @@ func TestSettingsButtonsDependOnRole(t *testing.T) {
 	w := newWorld(t)
 	id := w.ready()
 	w.press(owner, data("set", id))
-	for _, b := range []string{"Twitch", "Telegram-канал", "Donatty", "Ссылка", "Прогресс: вкл", "Текст", "Картинка", "Администраторы", "Удалить"} {
+	for _, b := range []string{"Twitch", "Telegram-канал", "Donatty", "Ссылка", "Прогресс: вкл", "Текст", "Запасная картинка", "Администраторы", "Удалить"} {
 		w.button(b)
 	}
 	w.press(admin, data("set", id))
