@@ -1,0 +1,41 @@
+version: "2"
+linters:
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - rowserrcheck
+    - sqlclosecheck
+    - unconvert
+    - unparam
+    - usestdlibvars
+  settings:
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: context-as-argument
+        - name: error-return
+        - name: error-strings
+        - name: unused-parameter
+        - name: var-naming
+  exclusions:
+    presets:
+      - std-error-handling
+    rules:
+      # Tests use fixed table names and files in temporary directories.
+      - path: _test\.go
+        linters: [gosec, noctx, unparam]
+        text: "G(202|204|304|306|702)|unparam|noctx"
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/LordPanda95/twitch-tg-notify

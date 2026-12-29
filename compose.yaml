@@ -1,0 +1,34 @@
+name: twitch-tg-notify
+
+services:
+  bot:
+    image: twitch-tg-notify
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}
+    env_file: .env
+    environment:
+      HTTP_LISTEN: ":8080"
+    # Only this computer can connect: HTTPS is the job of a proxy or a tunnel.
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - data:/data
+    restart: unless-stopped
+    # Longer than shutdownTimeout in cmd/bot.
+    stop_grace_period: 40s
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+
+volumes:
+  data:

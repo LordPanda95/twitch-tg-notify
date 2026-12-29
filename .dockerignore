@@ -1,0 +1,17 @@
+# Only sources needed for the build get into the context
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+!migrations/
+
+**/.env
+**/.env.*
+**/*.db
+**/*.db-*
+**/*.sqlite
+**/*.sqlite-*
+**/*.log
+**/*_test.go
+**/testdata/
